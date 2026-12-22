@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1411">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Dart Online</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<main id="app">
+
+  <!-- PIERWSZE URUCHOMIENIE: PROFIL -->
+  <section id="v-welcome" class="view hidden">
+    <div class="brand">
+      <h1>Witaj w Dart Online</h1>
+      <p>Utwórz swój profil – bez hasła, zostaje na tym urządzeniu.</p>
+    </div>
+    <button class="avatar-pick" id="welcomeAvatar" type="button" aria-label="Dodaj zdjęcie"></button>
+    <p class="center muted small">Dotknij, aby dodać zdjęcie</p>
+    <label class="field">Twoje imię / ksywka
+      <input id="welcomeName" maxlength="16" placeholder="np. Kuba" autocomplete="nickname">
+    </label>
+    <button class="btn primary" id="btnWelcomeGo">Utwórz profil</button>
+  </section>
+
+  <!-- PROFIL I STATYSTYKI -->
+  <section id="v-profile" class="view hidden">
+    <header class="vbar"><button class="icon" data-home>←</button><h2>Mój profil</h2></header>
+    <div class="prof-head">
+      <button class="avatar-pick small" id="profAvatar" type="button" aria-label="Zmień zdjęcie"></button>
+      <div class="prof-name">
+        <input id="profName" maxlength="16" aria-label="Imię">
+        <span class="muted small" id="profSince"></span>
+      </div>
+    </div>
+    <div class="seg" id="segStatMode">
+      <button data-v="all" class="on">Wszystko</button><button data-v="online">Online</button><button data-v="local">Lokalnie</button><button data-v="solo">Solo</button>
+    </div>
+    <div class="statgrid" id="statGrid"></div>
+    <div class="glabel">Ostatnie mecze</div>
+    <div class="history" id="historyList"></div>
+    <div class="mrow">
+      <button class="btn ghost" id="btnExport">Kopia zapasowa</button>
+      <button class="btn ghost" id="btnImport">Wczytaj kopię</button>
+    </div>
+    <input type="file" id="importInput" accept="application/json,.json" class="hidden">
+  </section>
+
+  <!-- MENU -->
+  <section id="v-home" class="view hidden">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="84" height="84">
+      <h1>Dart Online</h1>
+      <p>Licznik X01 · graj z kolegą przez internet</p>
+    </div>
+    <button class="profile-chip" id="profileChip" type="button"></button>
+    <div class="stack">
+      <button class="btn primary" data-go="create">Utwórz mecz online</button>
+      <button class="btn" data-go="join">Dołącz do meczu (kod)</button>
+      <button class="btn" data-go="solo">Trening solo</button>
+      <button class="btn ghost" data-go="local">Gra lokalna na jednym urządzeniu</button>
+    </div>
+    <p class="foot" id="installHint"></p>
+  </section>
+
+  <!-- USTAWIENIA MECZU -->
+  <section id="v-setup" class="view hidden">
+    <header class="vbar"><button class="icon" data-back>←</button><h2 id="setupTitle">Nowy mecz</h2></header>
+    <div class="group">
+      <div class="glabel">Punkty startowe</div>
+      <div class="seg" id="segStart">
+        <button data-v="301">301</button><button data-v="501" class="on">501</button><button data-v="701">701</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="glabel">Wygrywa kto pierwszy zdobędzie</div>
+      <div class="seg" id="segLegs">
+        <button data-v="1">1 leg</button><button data-v="2">2</button><button data-v="3" class="on">3</button><button data-v="5">5</button><button data-v="7">7</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="glabel">Zakończenie</div>
+      <div class="seg" id="segOut">
+        <button data-v="double" class="on">Double out</button><button data-v="single">Single out</button>
+      </div>
+    </div>
+    <div class="group" id="starterGroup">
+      <div class="glabel">Zaczyna</div>
+      <div class="seg" id="segStarter">
+        <button data-v="0" class="on">Ja</button><button data-v="1">Przeciwnik</button><button data-v="r">Losowo</button>
+      </div>
+    </div>
+    <label class="field hidden" id="name2Field">Imię drugiego gracza
+      <input id="name2" maxlength="16" placeholder="Gracz 2">
+    </label>
+    <button class="btn primary" id="btnSetupGo">Utwórz pokój</button>
+  </section>
+
+  <!-- DOŁĄCZ -->
+  <section id="v-join" class="view hidden">
+    <header class="vbar"><button class="icon" data-back>←</button><h2>Dołącz do meczu</h2></header>
+    <label class="field">Kod pokoju od kolegi
+      <input id="joinCode" maxlength="5" placeholder="np. K7MXP" autocapitalize="characters" autocomplete="off" class="code-input">
+    </label>
+    <button class="btn primary" id="btnJoinGo">Dołącz</button>
+    <p class="status" id="joinStatus"></p>
+  </section>
+
+  <!-- POCZEKALNIA -->
+  <section id="v-lobby" class="view hidden">
+    <header class="vbar"><button class="icon" data-back>←</button><h2>Pokój</h2></header>
+    <p class="center muted">Podaj koledze ten kod:</p>
+    <div class="bigcode" id="lobbyCode">·····</div>
+    <div class="stack">
+      <button class="btn" id="btnShare">Wyślij link zaproszenia</button>
+    </div>
+    <p class="status center" id="lobbyStatus">Łączenie z serwerem…</p>
+    <p class="center muted small" id="lobbySettings"></p>
+  </section>
+
+  <!-- GRA -->
+  <section id="v-game" class="view game hidden">
+    <header class="gbar">
+      <button class="icon" id="btnLeave" title="Wyjdź">✕</button>
+      <div id="legInfo">Leg 1</div>
+      <div class="net" id="net"></div>
+    </header>
+    <div class="players" id="players"></div>
+    <div class="turnmsg" id="turnMsg"></div>
+    <div class="entry">
+      <button class="side" id="btnUndo">↶ Cofnij</button>
+      <div id="entryVal" class="entryval">0</div>
+      <button class="side" id="btnCheck"></button>
+    </div>
+    <div class="quick" id="quick"></div>
+    <div class="pad" id="pad"></div>
+  </section>
+
+</main>
+
+<input type="file" id="photoInput" accept="image/*" class="hidden">
+<div id="modal" class="modal hidden"><div class="mbox" id="mbox"></div></div>
+<div id="toast" class="toast"></div>
+</body>
+</html>
