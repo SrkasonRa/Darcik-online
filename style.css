@@ -125,7 +125,7 @@ input { font: inherit; }
 
 .toast { position: fixed; left: 50%; top: 18%; transform: translate(-50%, -10px) scale(.95); background: var(--panel2);
   border: 1px solid var(--line); padding: 14px 22px; border-radius: 16px; font-size: 22px; font-weight: 800; opacity: 0;
-  pointer-events: none; transition: all .25s; z-index: 20; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  pointer-events: none; transition: opacity .25s, transform .25s; z-index: 20; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
 .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 .toast.gold { color: var(--gold); border-color: var(--gold); }
 .toast.red { color: var(--red); }
@@ -179,3 +179,32 @@ input { font: inherit; }
 .vs { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .vs .avatar { width: 64px; height: 64px; font-size: 26px; }
 .ios-hint { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; font-size: 14px; color: var(--muted); text-align: left; }
+
+/* ---------- WZNOWIENIE / GŁOS / BILANS / USUWANIE ---------- */
+.resume { background: var(--panel2); border: 1px solid var(--accent); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.resume-info { font-weight: 600; }
+.resume .mrow .btn:last-child { flex: 0 0 auto; padding-left: 18px; padding-right: 18px; }
+.icon.voice { font-size: 18px; }
+.icon.voice.off { opacity: .5; }
+.h2h { background: var(--panel); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.h2h-top { display: flex; align-items: center; gap: 10px; }
+.h2h-top .avatar { width: 36px; height: 36px; font-size: 15px; }
+.h2h-top .hmid { flex: 1; min-width: 0; }
+.h2h-top .hmid div:first-child { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h2h-top .hmid div:last-child { color: var(--muted); font-size: 12px; }
+.h2h .havg { text-align: right; font-weight: 700; white-space: nowrap; }
+.h2h .havg small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; }
+.h2h-foot { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 6px; }
+.good { color: var(--accent); } .bad { color: var(--red); }
+.hdel { width: 36px; height: 36px; border-radius: 10px; background: var(--panel2); font-size: 16px; flex: none; opacity: .75; }
+.hdel:active { background: var(--line); }
+.delinfo { background: var(--panel2); border-radius: 12px; padding: 12px; text-align: center; line-height: 1.6; }
+.mbox p.warn { color: var(--gold); }
+.btn.danger { background: var(--red); color: #fff; border-color: transparent; }
+.snack { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translate(-50%, 140%);
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 10px 16px;
+  display: flex; align-items: center; gap: 16px; z-index: 30; transition: transform .25s; box-shadow: 0 10px 40px rgba(0,0,0,.5);
+  max-width: calc(100% - 28px); }
+.snack.show { transform: translate(-50%, 0); }
+.snack button { background: var(--accent); color: var(--accent-ink); font-weight: 700; border-radius: 10px; padding: 8px 14px; }
+.snack span { white-space: nowrap; }

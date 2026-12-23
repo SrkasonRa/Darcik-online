@@ -13,38 +13,76 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------------- CHECKOUTY ---------------- */
-const DOUBLES_PREF = [20, 16, 18, 12, 10, 8, 19, 17, 14, 13, 15, 11, 9, 7, 6, 5, 4, 3, 2, 1]
-  .map((n) => ({ l: 'D' + n, v: n * 2 })).concat([{ l: 'Bull', v: 50 }]);
-// kolejność = jak bardzo "typowa" jest dana lotka do ustawienia (niżej = lepiej)
-const SETUP = [];
-for (let n = 20; n >= 15; n--) SETUP.push({ l: 'T' + n, v: n * 3 });
-SETUP.push({ l: '25', v: 25 }, { l: 'Bull', v: 50 });
-for (let n = 20; n >= 1; n--) SETUP.push({ l: String(n), v: n });
-for (let n = 14; n >= 1; n--) SETUP.push({ l: 'T' + n, v: n * 3 });
-for (let n = 20; n >= 1; n--) SETUP.push({ l: 'D' + n, v: n * 2 });
-SETUP.forEach((d, i) => (d.r = i));
-DOUBLES_PREF.forEach((d, i) => (d.r = i));
+// Standardowa tabela zamknięć (double out). Brak wpisu = nie da się zamknąć (159, 162, 163, 165, 166, 168, 169).
+const CO_STANDARD = `
+170 T20 T20 Bull|167 T20 T19 Bull|164 T20 T18 Bull|161 T20 T17 Bull|160 T20 T20 D20|158 T20 T20 D19|157 T20 T19 D20|
+156 T20 T20 D18|155 T20 T19 D19|154 T20 T18 D20|153 T20 T19 D18|152 T20 T20 D16|151 T20 T17 D20|150 T20 T18 D18|
+149 T20 T19 D16|148 T20 T20 D14|147 T20 T17 D18|146 T20 T18 D16|145 T20 T15 D20|144 T20 T20 D12|143 T20 T17 D16|
+142 T20 T14 D20|141 T20 T19 D12|140 T20 T20 D10|139 T20 T13 D20|138 T20 T18 D12|137 T20 T19 D10|136 T20 T20 D8|
+135 T20 T17 D12|134 T20 T14 D16|133 T20 T19 D8|132 T20 T16 D12|131 T20 T13 D16|130 T20 T20 D5|129 T19 T16 D12|
+128 T18 T14 D16|127 T20 T17 D8|126 T19 T19 D6|125 25 T20 D20|124 T20 T16 D8|123 T19 T16 D9|122 T18 T20 D4|
+121 T20 T11 D14|120 T20 20 D20|119 T19 T12 D13|118 T20 18 D20|117 T20 17 D20|116 T20 16 D20|115 T20 15 D20|
+114 T20 14 D20|113 T20 13 D20|112 T20 12 D20|111 T20 19 D16|110 T20 Bull|109 T20 17 D16|108 T20 16 D16|
+107 T19 Bull|106 T20 14 D16|105 T20 13 D16|104 T18 Bull|103 T19 6 D20|102 T20 10 D16|101 T17 Bull|100 T20 D20|
+99 T19 10 D16|98 T20 D19|97 T19 D20|96 T20 D18|95 T19 D19|94 T18 D20|93 T19 D18|92 T20 D16|91 T17 D20|90 T20 D15|
+89 T19 D16|88 T16 D20|87 T17 D18|86 T18 D16|85 T15 D20|84 T20 D12|83 T17 D16|82 Bull D16|81 T19 D12|80 T20 D10|
+79 T19 D11|78 T18 D12|77 T19 D10|76 T20 D8|75 T17 D12|74 T14 D16|73 T19 D8|72 T16 D12|71 T13 D16|70 T18 D8|
+69 T19 D6|68 T20 D4|67 T17 D8|66 T10 D18|65 T19 D4|64 T16 D8|63 T13 D12|62 T10 D16|61 T15 D8|60 20 D20|
+59 19 D20|58 18 D20|57 17 D20|56 16 D20|55 15 D20|54 14 D20|53 13 D20|52 12 D20|51 11 D20|50 10 D20|
+49 9 D20|48 16 D16|47 7 D20|46 6 D20|45 13 D16|44 4 D20|43 3 D20|42 10 D16|41 9 D16|40 D20|
+39 7 D16|38 D19|37 5 D16|36 D18|35 3 D16|34 D17|33 1 D16|32 D16|31 15 D8|30 D15|29 13 D8|28 D14|27 11 D8|26 D13|
+25 9 D8|24 D12|23 7 D8|22 D11|21 5 D8|20 D10|19 3 D8|18 D9|17 1 D8|16 D8|15 7 D4|14 D7|13 5 D4|12 D6|11 3 D4|
+10 D5|9 1 D4|8 D4|7 3 D2|6 D3|5 1 D2|4 D2|3 1 D1|2 D1`;
+const CO_TABLE = new Map(CO_STANDARD.split('|').map((e) => e.trim()).filter(Boolean)
+  .map((e) => { const [n, ...d] = e.split(/\s+/); return [+n, d]; }));
+
+// wszystkie pola tarczy
+const dartValue = (l) => (l === 'Bull' ? 50 : l === '25' ? 25 : l[0] === 'T' ? 3 * l.slice(1) : l[0] === 'D' ? 2 * l.slice(1) : +l);
+const ALL_DARTS = [];
+for (let n = 20; n >= 1; n--) ALL_DARTS.push('T' + n);
+for (let n = 20; n >= 1; n--) ALL_DARTS.push(String(n));
+ALL_DARTS.push('25', 'Bull');
+for (let n = 20; n >= 1; n--) ALL_DARTS.push('D' + n);
+const isDoubleDart = (l) => l === 'Bull' || l[0] === 'D';
+
+// najmniejsza liczba lotek potrzebna do zamknięcia (do pytania "którą lotką")
+const mdCache = new Map();
+function minDarts(rem, dO) {
+  const key = rem + (dO ? 'd' : 's');
+  if (mdCache.has(key)) return mdCache.get(key);
+  const vals = [...new Set(ALL_DARTS.map(dartValue))];
+  const fin = [...new Set(ALL_DARTS.filter((l) => !dO || isDoubleDart(l)).map(dartValue))];
+  let res = null;
+  if (rem > 0 && rem <= 180) {
+    if (fin.includes(rem)) res = 1;
+    else if (fin.some((f) => vals.includes(rem - f))) res = 2;
+    else if (fin.some((f) => vals.some((a) => vals.includes(rem - f - a)))) res = 3;
+  }
+  mdCache.set(key, res);
+  return res;
+}
+
+// single out: zwykłe single mają pierwszeństwo przed 25/Bull
+const SETUP_SINGLE = [];
+for (let n = 20; n >= 15; n--) SETUP_SINGLE.push('T' + n);
+for (let n = 20; n >= 1; n--) SETUP_SINGLE.push(String(n));
+SETUP_SINGLE.push('25', 'Bull');
+for (let n = 14; n >= 1; n--) SETUP_SINGLE.push('T' + n);
+for (let n = 20; n >= 1; n--) SETUP_SINGLE.push('D' + n);
 
 const coCache = new Map();
 function checkout(rem, doubleOut) {
-  const key = rem + (doubleOut ? 'd' : 's');
-  if (coCache.has(key)) return coCache.get(key);
+  if (doubleOut) return CO_TABLE.get(rem) || null;
+  if (coCache.has(rem)) return coCache.get(rem);
+  const md = minDarts(rem, false);
   let best = null, bestR = Infinity;
-  const fin = doubleOut ? DOUBLES_PREF : SETUP;
-  if (rem > 0 && rem <= 180) {
-    for (const f of fin) if (f.v === rem && f.r < bestR) { best = [f.l]; bestR = f.r; }
-    if (!best) for (const f of fin) for (const a of SETUP) {
-      if (a.v + f.v === rem && a.r + f.r < bestR) { best = [a.l, f.l]; bestR = a.r + f.r; }
-    }
-    if (!best) for (const f of fin) for (const a of SETUP) {
-      const need = rem - f.v - a.v; if (need <= 0) continue;
-      for (const b of SETUP) if (b.v === need && b.r >= a.r && a.r + b.r + f.r < bestR) { best = [a.l, b.l, f.l]; bestR = a.r + b.r + f.r; }
-    }
-  }
-  coCache.set(key, best);
+  const S = SETUP_SINGLE, v = S.map(dartValue);
+  if (md === 1) best = [S[v.indexOf(rem)]];
+  else if (md === 2) { for (let i = 0; i < S.length; i++) for (let j = 0; j < S.length; j++) if (v[i] + v[j] === rem && i + j < bestR) { best = [S[i], S[j]]; bestR = i + j; } }
+  else if (md === 3) { for (let i = 0; i < S.length; i++) for (let j = i; j < S.length; j++) for (let k = 0; k < S.length; k++) if (v[i] + v[j] + v[k] === rem && i + j + k < bestR) { best = [S[i], S[j], S[k]]; bestR = i + j + k; } }
+  coCache.set(rem, best);
   return best;
 }
-const minDarts = (rem, dO) => { const c = checkout(rem, dO); return c ? c.length : null; };
 
 /* ---------------- LOGIKA MECZU ---------------- */
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -128,6 +166,8 @@ const avg = (pts, darts) => (darts ? (pts / darts * 3).toFixed(1) : '0.0');
 const app = {
   mode: null,     // 'local' | 'solo' | 'host' | 'guest'
   avatars: [],    // zdjęcia graczy (poza stanem meczu, żeby nie przesyłać ich co rzut)
+  pids: [],       // id profili graczy (online) – do bilansu z przeciwnikiem
+  endedId: null,  // id meczu, którego ekran końca był pokazany (do cofania po końcu)
   me: null,       // indeks gracza na tym urządzeniu (null = lokalnie oba)
   S: null,        // stan meczu
   peer: null, conn: null, code: null,
@@ -137,12 +177,15 @@ const app = {
 };
 
 /* ---------------- PROFIL (lokalny, bez hasła) ---------------- */
-const PROFILE_KEY = 'dart.profile', HIST_KEY = 'dart.history';
+const PROFILE_KEY = 'dart.profile', HIST_KEY = 'dart.history', DELETED_KEY = 'dart.deleted';
 const profile = {
   get() { try { return JSON.parse(localStorage.getItem(PROFILE_KEY)); } catch (e) { return null; } },
   save(p) { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); },
   history() { try { return JSON.parse(localStorage.getItem(HIST_KEY)) || []; } catch (e) { return []; } },
   saveHistory(h) { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 1000))); },
+  // gry usunięte ręcznie – nie mogą zapisać się ponownie (np. po odświeżeniu albo ponownym połączeniu)
+  deleted() { try { return JSON.parse(localStorage.getItem(DELETED_KEY)) || []; } catch (e) { return []; } },
+  saveDeleted(d) { localStorage.setItem(DELETED_KEY, JSON.stringify(d.slice(-3000))); },
 };
 const me = () => profile.get() || { name: 'Gracz', photo: null };
 const myName = () => me().name || 'Gracz';
@@ -176,20 +219,31 @@ function pickPhoto(cb) { photoCb = cb; $('photoInput').value = ''; $('photoInput
 function recordMatch() {
   const S = app.S;
   if (!S || S.winner == null || !S.id) return;
+  if (profile.deleted().includes(S.id)) return;
   const h = profile.history();
   if (h.some((m) => m.id === S.id)) return;
   const idx = app.me == null ? 0 : app.me;
   const pl = S.players[idx];
-  const opp = S.players.filter((_, i) => i !== idx);
+  const oi = S.players.length > 1 ? 1 - idx : -1;
+  const o = oi >= 0 ? S.players[oi] : null;
+  const online = app.mode === 'host' || app.mode === 'guest';
   h.unshift({
     id: S.id, date: Date.now(),
-    mode: app.mode === 'host' || app.mode === 'guest' ? 'online' : app.mode,
-    opp: opp.map((o) => o.name).join(', '), won: S.winner === idx,
-    legsFor: pl.legs, legsAgainst: opp.length ? Math.max(...opp.map((o) => o.legs)) : 0,
+    mode: online ? 'online' : app.mode,
+    opp: o ? o.name : '', oppId: online && o ? app.pids[oi] || null : null,
+    oppPts: o ? o.st.pts : 0, oppDarts: o ? o.st.darts : 0,
+    won: S.winner === idx,
+    legsFor: pl.legs, legsAgainst: o ? o.legs : 0,
     start: S.settings.start, legsTarget: S.settings.legs, ...pl.st,
   });
   profile.saveHistory(h);
   renderChip();
+}
+// mecz cofnięty z ekranu końca → znika ze statystyk (zapisze się znowu po ponownym zakończeniu)
+function unrecordMatch(id) {
+  const h = profile.history();
+  const n = h.filter((m) => m.id !== id);
+  if (n.length !== h.length) { profile.saveHistory(n); renderChip(); }
 }
 
 function aggregate(list) {
@@ -204,14 +258,59 @@ function aggregate(list) {
   return a;
 }
 
+const plMecz = (n) => (n === 1 ? 'mecz' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'mecze' : 'meczów');
 function renderChip() {
   const p = me(), a = aggregate(profile.history());
   $('profileChip').innerHTML = `${avatarHTML(p.photo, p.name)}
-    <div><div class="pc-name">${esc(p.name)}</div><div class="pc-sub">${a.n ? `${a.n} ${a.n === 1 ? 'mecz' : 'meczów'} · śr. ${avg(a.pts, a.darts)}` : 'Twój profil i statystyki'}</div></div>
+    <div><div class="pc-name">${esc(p.name)}</div><div class="pc-sub">${a.n ? `${a.n} ${plMecz(a.n)} · śr. ${avg(a.pts, a.darts)}` : 'Twój profil i statystyki'}</div></div>
     <span class="pc-go">›</span>`;
 }
 
-let statMode = 'all';
+function headToHead(list) {
+  const groups = new Map();
+  for (const m of list) {                       // lista: od najnowszych
+    if (m.mode === 'solo' || !m.opp) continue;
+    const key = m.oppId ? 'id:' + m.oppId : 'name:' + String(m.opp).trim().toLowerCase();
+    let g = groups.get(key);
+    if (!g) { g = { key, name: m.opp, byId: !!m.oppId, modes: new Set(), games: [] }; groups.set(key, g); }
+    g.modes.add(m.mode); g.games.push(m);
+  }
+  return [...groups.values()].map((g) => {
+    const a = { n: g.games.length, w: 0, lf: 0, la: 0, myPts: 0, myDarts: 0, opPts: 0, opDarts: 0 };
+    for (const m of g.games) {
+      if (m.won) a.w++;
+      a.lf += m.legsFor || 0; a.la += m.legsAgainst || 0;
+      a.myPts += m.pts || 0; a.myDarts += m.darts || 0;
+      if (m.oppDarts) { a.opPts += m.oppPts; a.opDarts += m.oppDarts; }
+    }
+    // obecna seria (od najnowszego meczu) i najdłuższa seria zwycięstw
+    let cur = 0; const firstWon = g.games[0].won;
+    for (const m of g.games) { if (m.won === firstWon) cur++; else break; }
+    let best = 0, run = 0;
+    for (const m of [...g.games].reverse()) { run = m.won ? run + 1 : 0; best = Math.max(best, run); }
+    return { ...g, ...a, streak: firstWon ? cur : -cur, bestStreak: best };
+  }).sort((x, y) => y.n - x.n || y.games[0].date - x.games[0].date);
+}
+
+function renderH2H(list) {
+  const box = $('h2hList');
+  const groups = statMode === 'solo' ? [] : headToHead(list);
+  $('h2hLabel').classList.toggle('hidden', !groups.length);
+  box.innerHTML = groups.map((g) => {
+    const modes = [...g.modes].map((m) => (MODE_LABEL[m] || '').split(' ')[0]).join(' ');
+    const streak = g.streak > 0 ? `<span class="good">${g.streak}× W z rzędu</span>` : `<span class="bad">${-g.streak}× P z rzędu</span>`;
+    return `<div class="h2h">
+      <div class="h2h-top">${avatarHTML(null, g.name)}
+        <div class="hmid"><div>${esc(g.name)} <span class="small">${modes}</span></div>
+          <div>Mecze ${g.n} · <b class="good">${g.w}</b>–<b class="bad">${g.n - g.w}</b> · Legi ${g.lf}:${g.la}</div></div>
+        <div class="havg">${avg(g.myPts, g.myDarts)} <span class="muted">vs</span> ${g.opDarts ? avg(g.opPts, g.opDarts) : '–'}<small>średnie (ty vs on)</small></div>
+      </div>
+      <div class="h2h-foot">Seria: ${streak} · Najdłuższa seria zwycięstw: <b>${g.bestStreak}</b></div>
+    </div>`;
+  }).join('');
+}
+
+let statMode = 'all', histShow = 40;
 const MODE_LABEL = { online: '🌐 Online', local: '📱 Lokalnie', solo: '🎯 Solo' };
 function renderStats() {
   const all = profile.history();
@@ -232,14 +331,60 @@ function renderStats() {
     tile(a.legs, 'Wygrane legi'),
     tile(a.darts, 'Rzucone lotki'),
   ].join('');
-  $('historyList').innerHTML = list.length ? list.slice(0, 40).map((m) => {
+  renderH2H(list);
+  $('btnMore').classList.toggle('hidden', list.length <= histShow);
+  $('btnMore').textContent = `Pokaż więcej (${list.length - histShow})`;
+  $('historyList').innerHTML = list.length ? list.slice(0, histShow).map((m) => {
     const res = m.mode === 'solo' ? ['s', '✓'] : m.won ? ['w', 'W'] : ['l', 'P'];
     const d = new Date(m.date).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
     const title = m.mode === 'solo' ? `Trening ${m.start}` : `vs ${esc(m.opp)} · ${m.legsFor}:${m.legsAgainst}`;
     return `<div class="hrow"><span class="res ${res[0]}">${res[1]}</span>
       <div class="hmid"><div>${title}</div><div>${MODE_LABEL[m.mode] || ''} · ${m.start} · ${d}</div></div>
-      <div class="havg">${avg(m.pts, m.darts)}<small>średnia</small></div></div>`;
+      <div class="havg">${avg(m.pts, m.darts)}<small>średnia</small></div>
+      <button class="hdel" data-del="${esc(m.id)}" aria-label="Usuń grę" title="Usuń grę">🗑</button></div>`;
   }).join('') : '<p class="muted center small">Brak rozegranych meczów – czas rzucać! 🎯</p>';
+}
+
+function confirmDelete(id) {
+  const m = profile.history().find((x) => x.id === id);
+  if (!m) return;
+  const when = new Date(m.date).toLocaleString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const who = m.mode === 'solo' ? `Trening solo · ${m.start}` : `vs ${esc(m.opp)} · ${MODE_LABEL[m.mode] || ''}`;
+  const res = m.mode === 'solo' ? `${m.legsFor} ${m.legsFor === 1 ? 'leg' : 'legi'}` : `${m.won ? 'Wygrana' : 'Przegrana'} ${m.legsFor}:${m.legsAgainst}`;
+  modal(`<h3>Usunąć tę grę?</h3>
+    <div class="delinfo"><b>${who}</b><br>${res} · średnia ${avg(m.pts, m.darts)}<br><span class="muted">${when}</span></div>
+    <p class="small">Gra zniknie ze wszystkich statystyk: średnich, rekordów, 180, checkoutów, % wygranych i bilansu z przeciwnikiem.</p>
+    ${m.mode === 'online' ? '<p class="small warn">Usuwasz ją tylko na tym urządzeniu – u przeciwnika ta gra zostanie.</p>' : ''}
+    <div class="mrow"><button class="btn" id="mNo">Anuluj</button><button class="btn danger" id="mYes">Usuń</button></div>`);
+  $('mNo').onclick = closeModal;
+  $('mYes').onclick = () => { closeModal(); deleteGame(id); };
+}
+
+function deleteGame(id) {
+  const h = profile.history();
+  const idx = h.findIndex((m) => m.id === id);
+  if (idx < 0) return;
+  const [removed] = h.splice(idx, 1);
+  profile.saveHistory(h);
+  const del = profile.deleted(); if (!del.includes(id)) { del.push(id); profile.saveDeleted(del); }
+  renderStats(); renderChip();
+  snack('Usunięto grę', 'Cofnij', () => {
+    const h2 = profile.history();
+    if (!h2.some((m) => m.id === id)) { h2.splice(Math.min(idx, h2.length), 0, removed); profile.saveHistory(h2); }
+    profile.saveDeleted(profile.deleted().filter((x) => x !== id));
+    renderStats(); renderChip();
+  }, 5000);
+}
+
+let snackT;
+function snack(text, action, cb, ms) {
+  const el = $('snack');
+  el.innerHTML = `<span>${esc(text)}</span><button id="snackBtn">${esc(action)}</button>`;
+  el.classList.add('show');
+  clearTimeout(snackT);
+  const hide = () => { el.classList.remove('show'); clearTimeout(snackT); };
+  $('snackBtn').onclick = () => { hide(); cb(); };
+  snackT = setTimeout(hide, ms);
 }
 
 function openProfile() {
@@ -247,6 +392,7 @@ function openProfile() {
   $('profAvatar').innerHTML = avatarHTML(p.photo, p.name);
   $('profName').value = p.name;
   $('profSince').textContent = 'Profil od ' + new Date(p.created || Date.now()).toLocaleDateString('pl-PL');
+  histShow = 40;
   renderStats();
   show('profile');
 }
@@ -285,14 +431,16 @@ function initProfile() {
     if (!n) { $('profName').value = p.name; return; }
     p.name = n; profile.save(p); $('profAvatar').innerHTML = avatarHTML(p.photo, n); toast('Zapisano', '', 900);
   });
+  $('historyList').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (b) confirmDelete(b.dataset.del); });
+  $('btnMore').addEventListener('click', () => { histShow += 40; renderStats(); });
   $('segStatMode').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
     $('segStatMode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-    statMode = b.dataset.v; renderStats();
+    statMode = b.dataset.v; histShow = 40; renderStats();
   }));
 
   // kopia zapasowa
   $('btnExport').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ v: 1, profile: me(), history: profile.history() })], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ v: 2, profile: me(), history: profile.history(), deleted: profile.deleted() })], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `dart-online-${myName()}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -308,23 +456,116 @@ function initProfile() {
     $('mNo').onclick = closeModal;
     $('mYes').onclick = () => {
       d.profile.photo = validPhoto(d.profile.photo);
-      profile.save(d.profile); profile.saveHistory(d.history); closeModal(); openProfile(); toast('Wczytano', '', 1200);
+      if (!d.profile.id) d.profile.id = uid();
+      profile.save(d.profile); profile.saveHistory(d.history);
+      if (Array.isArray(d.deleted)) profile.saveDeleted(d.deleted.filter((x) => typeof x === 'string'));
+      closeModal(); openProfile(); renderChip(); toast('Wczytano', '', 1200);
     };
   });
+}
+
+/* ---------------- ZAPIS TRWAJĄCEGO MECZU ---------------- */
+const LIVE_KEY = 'dart.live';
+function getLive() { try { const d = JSON.parse(localStorage.getItem(LIVE_KEY)); return d && d.mode ? d : null; } catch (e) { return null; } }
+function clearLive() { localStorage.removeItem(LIVE_KEY); renderResume(); }
+function saveLive() {
+  const S = app.S;
+  if (!S || !app.mode) return;
+  if (S.winner != null) { clearLive(); return; }
+  const d = {
+    v: 1, mode: app.mode, me: app.me, code: app.code, avatars: app.avatars, pids: app.pids, savedAt: Date.now(),
+    info: { names: S.players.map((p) => p.name), start: S.settings.start, scores: S.players.map((p) => p.score), legs: S.players.map((p) => p.legs) },
+  };
+  if (app.mode !== 'guest') d.S = S;           // gość dostaje stan od hosta
+  try { localStorage.setItem(LIVE_KEY, JSON.stringify(d)); }
+  catch (e) { try { d.avatars = []; localStorage.setItem(LIVE_KEY, JSON.stringify(d)); } catch (e2) {} }
+}
+function renderResume() {
+  const d = getLive(), box = $('resumeBox');
+  if (!box) return;
+  box.classList.toggle('hidden', !d);
+  if (!d) return;
+  const i = d.info || {};
+  const label = { solo: '🎯 Trening solo', local: '📱 Gra lokalna', host: '🌐 Online · pokój ' + (d.code || ''), guest: '🌐 Online · pokój ' + (d.code || '') }[d.mode] || '';
+  const score = (i.names || []).map((n, k) => `${esc(n)} ${i.scores ? i.scores[k] : ''}`).join(' · ');
+  $('resumeInfo').innerHTML = `${label}<br><span class="muted small">${score}</span>`;
+}
+function resumeLive() {
+  const d = getLive();
+  if (!d) return;
+  if (d.mode === 'guest') { show('join'); $('joinCode').value = d.code || ''; join(d.code); return; }
+  if (!d.S) { clearLive(); return; }
+  if (d.mode === 'host' && !needPeer()) return;
+  teardown();
+  app.leaving = false;
+  app.mode = d.mode; app.me = d.me; app.code = d.code || null;
+  app.avatars = Array.isArray(d.avatars) ? d.avatars.map(validPhoto) : [];
+  app.pids = Array.isArray(d.pids) ? d.pids : [];
+  startMatch(d.S);
+  if (d.mode === 'host') { setNet('łączę…', 'bad'); createHostPeer(d.code, true); }
 }
 
 /* ---------------- WIDOKI ---------------- */
 function show(view) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== 'v-' + view));
+  if (view === 'home') renderResume();
   if (view === 'game') keepAwake(true); else keepAwake(false);
 }
 
 let toastT;
 function toast(text, cls = '', ms = 1500) {
   const t = $('toast');
+  const inGame = !$('v-game').classList.contains('hidden') && $('modal').classList.contains('hidden');
+  if (inGame) { const r = $('pad').getBoundingClientRect(); t.style.top = Math.round(r.top + Math.min(r.height * 0.3, 90)) + 'px'; }
+  else t.style.top = '';
   t.textContent = text; t.className = 'toast show ' + cls;
   clearTimeout(toastT); toastT = setTimeout(() => (t.className = 'toast ' + cls), ms);
 }
+/* ---------------- GŁOS SĘDZIEGO ---------------- */
+const caller = {
+  on: localStorage.getItem('dart.voice') !== '0',
+  unlocked: false, voice: null,
+  ok() { return 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'; },
+  pickVoice() {
+    if (!this.ok()) return;
+    const vs = speechSynthesis.getVoices();
+    this.voice = vs.find((v) => /^en[-_]GB/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+  },
+  utter(text, volume = 1) {
+    const u = new SpeechSynthesisUtterance(text);
+    if (!this.voice) this.pickVoice();
+    if (this.voice) u.voice = this.voice;
+    u.lang = this.voice ? this.voice.lang : 'en-GB'; u.rate = 0.95; u.volume = volume;
+    return u;
+  },
+  say(parts) {
+    if (!this.on || !this.ok() || !parts.length) return;
+    try { speechSynthesis.cancel(); parts.forEach((t) => speechSynthesis.speak(this.utter(t))); } catch (e) {}
+  },
+  // iPhone: mowa działa dopiero po pierwszym dotknięciu – odblokuj cichym zdaniem
+  unlock() {
+    if (this.unlocked || !this.ok()) return;
+    this.unlocked = true;
+    try { speechSynthesis.speak(this.utter(' ', 0)); } catch (e) {}
+  },
+  set(on) {
+    this.on = on; localStorage.setItem('dart.voice', on ? '1' : '0');
+    if (!on && this.ok()) speechSynthesis.cancel();
+    renderVoiceBtn();
+    if (on) this.say(['Game on']);
+  },
+};
+function renderVoiceBtn() {
+  const b = $('btnVoice'); if (!b) return;
+  b.textContent = caller.on ? '🔊' : '🔇';
+  b.title = caller.on ? 'Głos sędziego: włączony' : 'Głos sędziego: wyłączony';
+  b.classList.toggle('off', !caller.on);
+  if (!caller.ok()) b.classList.add('hidden');
+}
+if (caller.ok()) { caller.pickVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', () => caller.pickVoice()); }
+['touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, () => caller.unlock(), { once: true, capture: true }));
+const callScore = (n) => (n === 180 ? 'One hundred and eighty!' : n === 0 ? 'No score' : String(n));
+
 function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
 
 function modal(html) { $('mbox').innerHTML = html; $('modal').classList.remove('hidden'); }
@@ -363,10 +604,10 @@ function initMenu() {
     const settings = { start: +app.setup.start, legs: +app.setup.legs, doubleOut: app.setup.out === 'double' };
     let starter = app.setup.starter === 'r' ? (Math.random() < 0.5 ? 0 : 1) : +app.setup.starter;
     if (app.setupMode === 'solo') {
-      app.mode = 'solo'; app.me = 0; app.avatars = [myPhoto()];
+      app.mode = 'solo'; app.me = 0; app.avatars = [myPhoto()]; app.pids = [me().id];
       startMatch(newMatch(settings, [myName()], 0));
     } else if (app.setupMode === 'local') {
-      app.mode = 'local'; app.me = null; app.avatars = [myPhoto(), null];
+      app.mode = 'local'; app.me = null; app.avatars = [myPhoto(), null]; app.pids = [me().id, null];
       const n2 = $('name2').value.trim().slice(0, 16) || 'Gracz 2';
       startMatch(newMatch(settings, [myName(), n2], starter));
     } else {
@@ -417,11 +658,16 @@ function host() {
   $('lobbySettings').textContent = `${st.start} · do ${st.legs} ${st.legs === 1 ? 'lega' : 'legów'} · ${st.doubleOut ? 'double out' : 'single out'}`;
   $('lobbyStatus').textContent = 'Łączenie z serwerem…'; $('lobbyStatus').className = 'status center';
   show('lobby');
+  createHostPeer(app.code, false);
+}
 
-  const peer = new Peer(PEER_PREFIX + app.code);
+// resume = wznowienie meczu po odświeżeniu: ten sam kod pokoju, ponawiaj aż serwer zwolni stary identyfikator
+function createHostPeer(code, resume, tries = 0) {
+  const peer = new Peer(PEER_PREFIX + code);
   app.peer = peer;
   peer.on('open', () => {
-    if (app.S) { setNet('online', 'ok'); return; }
+    if (app.peer !== peer) return;
+    if (app.S) { setNet(app.conn ? 'online' : 'czekam…', app.conn ? 'ok' : ''); if (resume) toast(`Pokój ${code} znowu otwarty`, '', 1500); return; }
     $('lobbyStatus').textContent = 'Czekam aż kolega dołączy…';
   });
   peer.on('connection', (conn) => {
@@ -432,11 +678,19 @@ function host() {
       conn.on('close', () => { if (app.conn === conn) { app.conn = null; if (!app.leaving) { setNet('rozłączony', 'bad'); toast('Kolega się rozłączył – może wrócić tym samym kodem', 'red', 2500); } } });
     });
   });
-  peer.on('disconnected', () => { if (!app.leaving && !peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) {} }, 1500); });
+  peer.on('disconnected', () => { if (!app.leaving && !peer.destroyed && app.peer === peer) setTimeout(() => { try { peer.reconnect(); } catch (e) {} }, 1500); });
   peer.on('error', (err) => {
-    if (err.type === 'unavailable-id') { host(); return; }        // kod zajęty – losuj nowy
+    if (app.peer !== peer) return;
+    if (err.type === 'unavailable-id') {
+      if (!resume) { host(); return; }                       // nowy pokój: kod zajęty – losuj nowy
+      try { peer.destroy(); } catch (e) {}
+      if (tries < 30 && !app.leaving) { setNet('odzyskuję pokój…', 'bad'); setTimeout(() => { if (!app.leaving && app.mode === 'host' && app.code === code) createHostPeer(code, true, tries + 1); }, 2000); }
+      else { setNet('pokój niedostępny', 'bad'); toast('Nie udało się odzyskać pokoju – spróbuj za chwilę', 'red', 3000); }
+      return;
+    }
     if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
-      $('lobbyStatus').textContent = 'Problem z serwerem połączeń – ponawiam…'; $('lobbyStatus').className = 'status center err';
+      if (app.S) setNet('brak sieci…', 'bad');
+      else { $('lobbyStatus').textContent = 'Problem z serwerem połączeń – ponawiam…'; $('lobbyStatus').className = 'status center err'; }
       return;
     }
     console.warn('peer error', err.type, err);
@@ -451,7 +705,8 @@ function hostOnData(m) {
   if (m.t === 'hello') {
     const gname = String(m.name || 'Gość').slice(0, 16);
     app.avatars = [myPhoto(), validPhoto(m.photo)];
-    hostSend({ t: 'avatars', a: app.avatars });
+    app.pids = [me().id || null, typeof m.pid === 'string' ? m.pid.slice(0, 40) : null];
+    hostSend({ t: 'avatars', a: app.avatars, pids: app.pids });
     if (!app.S) {
       startMatch(newMatch(app.pendingSettings, [myName(), gname], app.pendingStarter));
     } else {
@@ -460,6 +715,7 @@ function hostOnData(m) {
       render();
     }
     setNet('online', 'ok');
+    saveLive();
     broadcast();
     return;
   }
@@ -508,7 +764,8 @@ function guestConnect() {
   const conn = app.peer.connect(PEER_PREFIX + app.code, { reliable: true });
   conn.on('open', () => {
     app.conn = conn;
-    conn.send({ t: 'hello', name: myName(), photo: myPhoto() });
+    if (app.S) app.S.seq = 0;   // po ponownym połączeniu przyjmij stan hosta
+    conn.send({ t: 'hello', name: myName(), photo: myPhoto(), pid: me().id || null });
     setNet('online', 'ok');
   });
   conn.on('data', (m) => guestOnData(m));
@@ -530,9 +787,10 @@ function guestOnData(m) {
     app.S = m.s;
     if (first) { show('game'); app.shownSeq = app.S.lastEvent ? app.S.lastEvent.seq : 0; }
     closeModalIfNotEnd();
-    render(); announce();
+    render(); announce(); saveLive();
   } else if (m.t === 'avatars' && Array.isArray(m.a)) {
     app.avatars = m.a.slice(0, 2).map(validPhoto);
+    if (Array.isArray(m.pids)) app.pids = m.pids.slice(0, 2).map((x) => (typeof x === 'string' ? x.slice(0, 40) : null));
     if (app.S) render();
   } else if (m.t === 'err') {
     if (app.S) app.S.seq = 0;   // przyjmij poprawiony stan od hosta
@@ -551,14 +809,15 @@ function teardown() {
   try { if (app.conn && app.conn.open) app.conn.send({ t: 'bye' }); } catch (e) {}
   const peer = app.peer;
   setTimeout(() => { try { peer && peer.destroy(); } catch (e) {} }, 150);
-  app.peer = null; app.conn = null; app.S = null; app.entry = '';
+  app.peer = null; app.conn = null; app.S = null; app.entry = ''; app.endedId = null;
+  clearLive();
   closeModal();
 }
 
 /* ---------------- AKCJE GRACZA ---------------- */
 function startMatch(S) {
   app.S = S; app.entry = ''; app.shownSeq = S.lastEvent ? S.lastEvent.seq : 0;
-  closeModal(); show('game'); render();
+  closeModal(); show('game'); render(); saveLive();
   if (app.mode === 'local' || app.mode === 'solo') setNet(app.mode === 'solo' ? 'trening' : 'lokalnie', '');
 }
 
@@ -623,7 +882,7 @@ function rematch() {
 }
 
 function afterChange() {
-  render(); announce();
+  render(); announce(); saveLive();
   if (app.mode === 'host') broadcast();
 }
 
@@ -676,7 +935,11 @@ function render() {
   const top = S.undo[S.undo.length - 1];
   $('btnUndo').disabled = !top || ((app.mode === 'host' || app.mode === 'guest') && top.by !== app.me);
 
-  if (S.winner != null) { recordMatch(); showEnd(); }
+  if (S.winner != null) { app.endedId = S.id; recordMatch(); showEnd(); }
+  else {
+    if ($('mbox').dataset.end) closeModal();
+    if (app.endedId && app.endedId === S.id) { unrecordMatch(S.id); app.endedId = null; }
+  }
 }
 
 function buildPad() {
@@ -721,6 +984,18 @@ function announce() {
   else if (ev.type === 'turn' && other) { toast(`${name}: ${ev.points}`, '', 1000); }
   else if (ev.type === 'undo' && other) toast(`${name} cofnął rzut`, '', 1200);
   if (other && ev.type !== 'match' && S.current === app.me) buzz(40);
+
+  // sędzia: wynik kolejki, potem "X, you require N", jeśli następny gracz może zamknąć
+  const parts = [];
+  if (ev.type === 'turn') parts.push(callScore(ev.points));
+  else if (ev.type === 'bust') parts.push('Bust! No score');
+  else if (ev.type === 'leg') parts.push(`Game shot, and the leg, ${name}`);
+  else if (ev.type === 'match') parts.push(`Game shot, and the match, ${name}`);
+  if ((ev.type === 'turn' || ev.type === 'bust') && S.winner == null) {
+    const nx = S.players[S.current];
+    if (nx && checkout(nx.score, S.settings.doubleOut)) parts.push(`${nx.name}, you require ${nx.score}`);
+  }
+  caller.say(parts);
 }
 
 function closeModalIfNotEnd() { if (app.S && app.S.winner == null && $('mbox').dataset.end) closeModal(); }
@@ -744,13 +1019,17 @@ function showEnd() {
   const youWon = app.mode === 'local' ? null : S.winner === app.me;
   const solo = app.mode === 'solo';
   const vs = S.players.map((p, i) => avatarHTML(app.avatars[i], p.name)).join('<b class="muted">vs</b>');
+  const top = S.undo[S.undo.length - 1];
+  const canUndoEnd = !!top && (app.mode === 'local' || app.mode === 'solo' || top.by === app.me) && !(app.mode === 'guest' && !app.conn);
   const title = solo ? 'Trening zakończony!' : youWon === null ? esc(W.name) + ' wygrywa!' : youWon ? 'Wygrałeś!' : esc(W.name) + ' wygrywa';
   modal(`<div class="vs">${vs}</div>
     <h3>${solo ? '🎯' : '🏆'} ${title}</h3>
     <p>${solo ? `${S.players[0].legs} ${S.players[0].legs === 1 ? 'leg' : 'legi'} · ${S.players[0].st.darts} lotek` : S.players.map((p) => p.legs).join(' : ') + ' w legach'}</p>
     <table class="stats">${head}${body}</table>
-    <p class="small">✓ Zapisano w statystykach profilu</p>
+    <p class="small">${profile.deleted().includes(S.id) ? 'Ta gra została usunięta z historii' : '✓ Zapisano w statystykach profilu'}</p>
+    ${canUndoEnd ? `<button class="btn ghost" id="mUndo">↶ Cofnij ostatni rzut</button>` : ''}
     <div class="mrow"><button class="btn" id="mMenu">Menu</button><button class="btn primary" id="mRe">${solo ? 'Jeszcze raz' : 'Rewanż'}</button></div>`);
+  if (canUndoEnd) $('mUndo').onclick = () => { $('mUndo').disabled = true; undo(); };
   $('mbox').dataset.end = '1';
   $('mMenu').onclick = () => { teardown(); renderChip(); show('home'); };
   $('mRe').onclick = () => { rematch(); if (app.mode === 'guest') { $('mRe').disabled = true; $('mRe').textContent = 'Czekam…'; } };
@@ -770,8 +1049,19 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 
 /* ---------------- START ---------------- */
 $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal' && !$('mbox').dataset.end) closeModal(); });
+(function ensureProfileId() { const p = profile.get(); if (p && !p.id) { p.id = uid(); profile.save(p); } })();
 initProfile();
 renderChip();
+renderResume();
+renderVoiceBtn();
+$('btnResume').addEventListener('click', resumeLive);
+$('btnDiscard').addEventListener('click', () => {
+  modal(`<h3>Porzucić mecz?</h3><p>Niedokończony mecz nie trafi do statystyk.</p>
+    <div class="mrow"><button class="btn" id="mNo">Anuluj</button><button class="btn primary" id="mYes">Porzuć</button></div>`);
+  $('mNo').onclick = closeModal;
+  $('mYes').onclick = () => { clearLive(); closeModal(); };
+});
+$('btnVoice').addEventListener('click', () => caller.set(!caller.on));
 show(profile.get() ? 'home' : 'welcome');
 initMenu();
 buildPad();

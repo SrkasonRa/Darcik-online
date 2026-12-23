@@ -13,6 +13,17 @@ Przy pierwszym uruchomieniu każdy tworzy swój profil: imię + zdjęcie (z apar
 - Dane są zapisane **na tym urządzeniu**. Przycisk „Kopia zapasowa” zapisuje plik, a „Wczytaj kopię” przenosi profil
   np. na nowy telefon. Uwaga: wyczyszczenie danych przeglądarki/aplikacji usuwa profil.
 
+## Inne funkcje
+- **Wróć do meczu** – trwający mecz zapisuje się po każdym rzucie. Po odświeżeniu albo zamknięciu aplikacji
+  w menu pojawia się „Wróć do meczu”. Host wraca z tym samym kodem pokoju, a gość łączy się ponownie sam.
+- **Cofnij ostatni rzut** także na ekranie końca meczu. Cofnięty mecz znika ze statystyk (online u obu graczy)
+  i zapisuje się od nowa po ponownym zakończeniu.
+- **Głos sędziego** (po angielsku, przycisk 🔊 w czasie gry) – czyta wynik każdej kolejki
+  i „[imię], you require X”, gdy można zamknąć lega.
+- **Bilans z przeciwnikami** w profilu: mecze, legi, średnie obu graczy, serie zwycięstw.
+- **Usuwanie gier** z historii (ikona kosza), z możliwością cofnięcia przez 5 sekund.
+  Usunięcie działa tylko na tym urządzeniu.
+
 ## Jak grać
 1. Ty: **Utwórz mecz online** → wybierz 301/501/701, liczbę legów, double out → dostajesz **kod pokoju** (np. `K7MXP`).
 2. Kolega: **Dołącz do meczu** → wpisuje kod (albo klika w link z przycisku „Wyślij link zaproszenia”).

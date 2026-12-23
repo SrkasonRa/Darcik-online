@@ -1,6 +1,6 @@
 // Service worker: aplikacja działa i instaluje się jak normalna apka.
 // Najpierw sieć (żeby zawsze była najnowsza wersja), w razie braku – kopia z cache.
-const CACHE = 'dart-online-v2';
+const CACHE = 'dart-online-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

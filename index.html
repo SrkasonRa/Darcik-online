@@ -45,8 +45,11 @@
       <button data-v="all" class="on">Wszystko</button><button data-v="online">Online</button><button data-v="local">Lokalnie</button><button data-v="solo">Solo</button>
     </div>
     <div class="statgrid" id="statGrid"></div>
+    <div class="glabel" id="h2hLabel">Bilans z przeciwnikami</div>
+    <div class="history" id="h2hList"></div>
     <div class="glabel">Ostatnie mecze</div>
     <div class="history" id="historyList"></div>
+    <button class="btn ghost hidden" id="btnMore">Pokaż więcej</button>
     <div class="mrow">
       <button class="btn ghost" id="btnExport">Kopia zapasowa</button>
       <button class="btn ghost" id="btnImport">Wczytaj kopię</button>
@@ -62,6 +65,13 @@
       <p>Licznik X01 · graj z kolegą przez internet</p>
     </div>
     <button class="profile-chip" id="profileChip" type="button"></button>
+    <div class="resume hidden" id="resumeBox">
+      <div class="resume-info" id="resumeInfo"></div>
+      <div class="mrow">
+        <button class="btn primary" id="btnResume">▶ Wróć do meczu</button>
+        <button class="btn ghost" id="btnDiscard" title="Porzuć mecz">Porzuć</button>
+      </div>
+    </div>
     <div class="stack">
       <button class="btn primary" data-go="create">Utwórz mecz online</button>
       <button class="btn" data-go="join">Dołącz do meczu (kod)</button>
@@ -131,6 +141,7 @@
     <header class="gbar">
       <button class="icon" id="btnLeave" title="Wyjdź">✕</button>
       <div id="legInfo">Leg 1</div>
+      <button class="icon voice" id="btnVoice" title="Głos sędziego">🔊</button>
       <div class="net" id="net"></div>
     </header>
     <div class="players" id="players"></div>
@@ -149,5 +160,6 @@
 <input type="file" id="photoInput" accept="image/*" class="hidden">
 <div id="modal" class="modal hidden"><div class="mbox" id="mbox"></div></div>
 <div id="toast" class="toast"></div>
+<div id="snack" class="snack"></div>
 </body>
 </html>
